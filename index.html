@@ -646,8 +646,7 @@
       setDoc,
       updateDoc,
       deleteDoc,
-      onSnapshot,
-      getDocs
+      onSnapshot
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     /*************************************************************************
@@ -664,10 +663,8 @@
     };
 
     let db = null;
-    let firestoreConnected = false;
 
     function setCloudSyncStatus(connected, labelText) {
-      firestoreConnected = connected;
       const dot = document.getElementById('cloud-sync-dot');
       const text = document.getElementById('cloud-sync-text');
       const pill = document.getElementById('cloud-sync-pill');
@@ -978,9 +975,9 @@
     ];
 
     /*************************************************************************
-     * 3. DEFAULT QUESTIONS (ZERO STUDENT SUBMISSIONS BY DEFAULT)
+     * 3. OPTIONAL STARTER SAMPLE QUESTIONS (NEVER AUTO-RE-SEEDED ON REFRESH)
      *************************************************************************/
-    const DEFAULT_QUESTIONS = [
+    const SAMPLE_STARTER_QUESTIONS = [
       {
         id: 'q-galaxy-propp',
         paper: '8572/1 (Paper 1)',
@@ -1016,16 +1013,14 @@
       }
     ];
 
-    const DEFAULT_SUBMISSIONS = [];
-
     /*************************************************************************
      * 4. APPLICATION STATE & STORAGE KEYS
      *************************************************************************/
     const STORAGE_KEYS = {
-      SCHEMES: 'aqa_media_8572_schemes_v3',
-      QUESTIONS: 'aqa_media_8572_questions_v3',
-      SUBMISSIONS: 'aqa_media_8572_submissions_v3',
-      STUDENT_PROFILE: 'aqa_media_8572_student_profile_v3'
+      SCHEMES: 'aqa_media_8572_schemes_v4',
+      QUESTIONS: 'aqa_media_8572_questions_v4',
+      SUBMISSIONS: 'aqa_media_8572_submissions_v4',
+      STUDENT_PROFILE: 'aqa_media_8572_student_profile_v4'
     };
 
     const TEACHER_PIN = '1812';
@@ -1055,9 +1050,9 @@
 
     function loadLocalFallbackState() {
       try {
-        // Purge any legacy v1/v2 keys
         localStorage.removeItem('aqa_media_8572_submissions_v1');
         localStorage.removeItem('aqa_media_8572_submissions_v2');
+        localStorage.removeItem('aqa_media_8572_submissions_v3');
 
         const savedSchemes = localStorage.getItem(STORAGE_KEYS.SCHEMES);
         const savedQuestions = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
@@ -1065,15 +1060,16 @@
         const savedProfile = localStorage.getItem(STORAGE_KEYS.STUDENT_PROFILE);
 
         state.markSchemes = savedSchemes ? JSON.parse(savedSchemes) : [...DEFAULT_MARK_SCHEMES];
-        state.questions = savedQuestions ? JSON.parse(savedQuestions) : [...DEFAULT_QUESTIONS];
+        // Start with 0 assigned questions if none saved so deleted questions never bounce back
+        state.questions = savedQuestions ? JSON.parse(savedQuestions) : [];
 
-        const parsedSubmissions = savedSubmissions ? JSON.parse(savedSubmissions) : [...DEFAULT_SUBMISSIONS];
+        const parsedSubmissions = savedSubmissions ? JSON.parse(savedSubmissions) : [];
         state.submissions = Array.isArray(parsedSubmissions)
           ? parsedSubmissions.filter(s => !isLegacySampleSubmission(s))
           : [];
 
         if (!savedSchemes) saveSchemesLocal();
-        if (!savedQuestions) saveQuestionsLocal();
+        saveQuestionsLocal();
         saveSubmissionsLocal();
 
         if (savedProfile) {
@@ -1089,7 +1085,7 @@
       } catch (err) {
         console.error('Error loading localStorage:', err);
         state.markSchemes = [...DEFAULT_MARK_SCHEMES];
-        state.questions = [...DEFAULT_QUESTIONS];
+        state.questions = [];
         state.submissions = [];
       }
     }
@@ -1114,22 +1110,15 @@
 
     /*************************************************************************
      * 5. FIREBASE FIRESTORE INITIALIZATION & REAL-TIME LISTENERS
+     *    Note: Never auto-re-seeds deleted questions on page refresh.
      *************************************************************************/
-    async function initFirebaseSync() {
+    function initFirebaseSync() {
       try {
         const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
 
         const questionsCol = collection(db, 'questions');
         const submissionsCol = collection(db, 'submissions');
-
-        // Seed default questions to Firestore ONLY if the questions collection is completely empty
-        const initialSnap = await getDocs(questionsCol);
-        if (initialSnap.empty) {
-          for (const q of DEFAULT_QUESTIONS) {
-            await setDoc(doc(db, 'questions', q.id), q);
-          }
-        }
 
         // Real-time listener for Assigned Questions
         onSnapshot(
@@ -1548,11 +1537,9 @@
         teacherFeedback: ''
       };
 
-      // Save locally first for instant responsiveness
       state.submissions.unshift(newSubmission);
       saveSubmissionsLocal();
 
-      // Sync to Firestore if connected
       if (db) {
         try {
           await setDoc(doc(db, 'submissions', submissionId), newSubmission);
@@ -1580,8 +1567,9 @@
 
       if (state.questions.length === 0) {
         container.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-            No questions have been assigned yet. Check back soon!
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-1.5">
+            <p class="font-bold text-slate-700 text-sm sm:text-base">No questions have been assigned yet.</p>
+            <p class="text-xs text-slate-500">Your teacher will publish AQA GCSE Media Studies questions here when your task is ready.</p>
           </div>
         `;
         return;
@@ -2270,6 +2258,26 @@
       showToast(`Question "${title}" published to Student Dashboard!`);
     };
 
+    window.loadSampleQuestions = async function() {
+      for (const q of SAMPLE_STARTER_QUESTIONS) {
+        if (!state.questions.some(existing => existing.id === q.id)) {
+          state.questions.push(q);
+          if (db) {
+            try {
+              await setDoc(doc(db, 'questions', q.id), q);
+            } catch (err) {
+              console.warn('Firestore sample question write fallback:', err);
+            }
+          }
+        }
+      }
+      saveQuestionsLocal();
+      renderTeacherQuestionsList();
+      populateQuestionFilterDropdown();
+      renderStudentQuestions();
+      showToast('Loaded 3 AQA 8572 sample questions.');
+    };
+
     window.deleteAssignedQuestion = async function(questionId) {
       state.questions = state.questions.filter(q => q.id !== questionId);
       saveQuestionsLocal();
@@ -2284,7 +2292,8 @@
 
       renderTeacherQuestionsList();
       populateQuestionFilterDropdown();
-      showToast('Question removed from active assignments.', 'warning');
+      renderStudentQuestions();
+      showToast('Question permanently deleted.', 'warning');
     };
 
     function renderTeacherQuestionsList() {
@@ -2292,7 +2301,19 @@
       document.getElementById('teacher-questions-count').textContent = `${state.questions.length} active`;
 
       if (state.questions.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No questions assigned yet.</div>`;
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-7 text-center space-y-3">
+            <p class="text-sm font-bold text-slate-700">No active assigned questions</p>
+            <p class="text-xs text-slate-500">Use the form on the left to publish your own AQA 8572 question, or load 3 sample questions to test.</p>
+            <button
+              type="button"
+              onclick="window.loadSampleQuestions()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer"
+            >
+              Load 3 Sample Questions
+            </button>
+          </div>
+        `;
         return;
       }
 
