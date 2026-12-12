@@ -142,14 +142,21 @@
           </div>
 
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <div class="flex-1 sm:w-52">
-              <label for="student-name-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Your Full Name *</label>
+            <div class="flex-1 sm:w-56">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <label for="student-code-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">Student Code *</label>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">GDPR Safe</span>
+              </div>
               <input
                 type="text"
-                id="student-name-input"
-                placeholder="e.g. Maya Patel"
+                id="student-code-input"
+                placeholder="e.g. MED-101"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="characters"
+                spellcheck="false"
                 oninput="window.handleStudentIdentityChange()"
-                class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                class="w-full px-3 py-2 text-sm font-mono uppercase bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               />
             </div>
             <div class="sm:w-36">
@@ -158,11 +165,19 @@
                 type="text"
                 id="student-class-input"
                 placeholder="e.g. 11A/Me1"
+                autocomplete="off"
+                spellcheck="false"
                 oninput="window.handleStudentIdentityChange()"
                 class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               />
             </div>
           </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+          <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span><strong>Privacy Notice:</strong> Enter your assigned <strong>Student Code</strong> (or Candidate Number) only — <strong>do not enter your real name</strong>.</span>
         </div>
       </div>
 
@@ -335,44 +350,121 @@
     <!-- ==================== TEACHER DASHBOARD ==================== -->
     <section id="teacher-view" class="hidden space-y-6">
       <!-- Teacher Header & Sub-Navigation -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2.5">
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Teacher Assessment &amp; Marking Suite</h1>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-              PIN Verified
-            </span>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Teacher Assessment &amp; Marking Suite</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                PIN Verified
+              </span>
+            </div>
+            <p class="text-sm text-slate-500 mt-1">Assign AQA 8572 questions with pre-loaded level descriptors and source inserts, monitor student timings, and mark with one click.</p>
           </div>
-          <p class="text-sm text-slate-500 mt-1">Assign AQA 8572 questions with pre-loaded level descriptors and source inserts, monitor student timings, and mark with one click.</p>
+
+          <!-- Teacher Tabs -->
+          <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+            <button
+              type="button"
+              id="teacher-tab-mark"
+              onclick="window.switchTeacherTab('mark')"
+              class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-sm transition flex items-center gap-2 cursor-pointer"
+            >
+              <span>Review &amp; Mark</span>
+              <span id="unmarked-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">0</span>
+            </button>
+            <button
+              type="button"
+              id="teacher-tab-assign"
+              onclick="window.switchTeacherTab('assign')"
+              class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+            >
+              Assign Questions
+            </button>
+            <button
+              type="button"
+              id="teacher-tab-schemes"
+              onclick="window.switchTeacherTab('schemes')"
+              class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+            >
+              Mark Scheme Library
+            </button>
+          </div>
         </div>
 
-        <!-- Teacher Tabs -->
-        <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
-          <button
-            type="button"
-            id="teacher-tab-mark"
-            onclick="window.switchTeacherTab('mark')"
-            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-sm transition flex items-center gap-2 cursor-pointer"
-          >
-            <span>Review &amp; Mark</span>
-            <span id="unmarked-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">0</span>
-          </button>
-          <button
-            type="button"
-            id="teacher-tab-assign"
-            onclick="window.switchTeacherTab('assign')"
-            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
-          >
-            Assign Questions
-          </button>
-          <button
-            type="button"
-            id="teacher-tab-schemes"
-            onclick="window.switchTeacherTab('schemes')"
-            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
-          >
-            Mark Scheme Library
-          </button>
+        <!-- GDPR Local-Only CSV Roster Translator & Markbook Export Bar -->
+        <div class="bg-slate-900 text-white rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border border-slate-800">
+          <div class="flex items-start sm:items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs sm:text-sm font-bold text-white">Local Class Roster (GDPR Memory-Only)</span>
+                <span id="roster-status-pill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                  0 names in RAM — Local Only
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">
+                Load your local 2-column CSV (<code class="text-slate-200">Code,Name</code>) to translate student codes on-screen. Names stay strictly in browser RAM and are never uploaded to Firebase or GitHub.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <input
+              type="file"
+              id="local-roster-file-input"
+              accept=".csv,text/csv"
+              onchange="window.handleLocalRosterUpload(event)"
+              class="hidden"
+            />
+            <button
+              type="button"
+              onclick="document.getElementById('local-roster-file-input').click()"
+              class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Load Local Roster (.csv)</span>
+            </button>
+
+            <button
+              type="button"
+              id="clear-roster-btn"
+              onclick="window.clearLocalRoster()"
+              class="hidden px-2.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 transition cursor-pointer"
+            >
+              Clear RAM
+            </button>
+
+            <button
+              type="button"
+              onclick="window.downloadRosterTemplateCsv()"
+              title="Download a sample 2-column Code,Name CSV template"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Template (.csv)</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="window.exportMarkbookCsv()"
+              title="Export all marks and feedback to a local CSV spreadsheet"
+              class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Export Markbook (.csv)</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -402,9 +494,9 @@
             <input
               type="text"
               id="filter-student-search"
-              placeholder="Search student name..."
+              placeholder="Search code or matched name..."
               oninput="window.renderTeacherSubmissions()"
-              class="px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-56"
+              class="px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-64"
             />
           </div>
 
@@ -803,16 +895,15 @@
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     /*************************************************************************
-     * 1. PRE-CONFIGURED FIREBASE FIRESTORE CONNECTION
+     * 1. PRE-CONFIGURED FIREBASE FIRESTORE CONNECTION (NO ANALYTICS COOKIES)
      *************************************************************************/
     const firebaseConfig = {
       apiKey: "AIzaSyAqh0gxS4LMIWgoA_e075qnEoaVQ96uuL0",
       authDomain: "aqa-gcse-media---practice-q-s.firebaseapp.com",
       projectId: "aqa-gcse-media---practice-q-s",
       storageBucket: "aqa-gcse-media---practice-q-s.firebasestorage.app",
-      messagingSenderId: "1048733655043",
-      appId: "1:1048733655043:web:61e88969e3f6bbabd12e36",
-      measurementId: "G-30Y6E6VRWQ"
+      messagingSenderId: "840318508681",
+      appId: "1:840318508681:web:423a46635c470b11284a45"
     };
 
     let db = null;
@@ -1173,16 +1264,19 @@
     ];
 
     /*************************************************************************
-     * 4. APPLICATION STATE & STORAGE KEYS
+     * 4. APPLICATION STATE & STORAGE KEYS (ZERO REAL NAMES IN CLOUD/STORAGE)
      *************************************************************************/
     const STORAGE_KEYS = {
-      SCHEMES: 'aqa_media_8572_schemes_v4',
-      QUESTIONS: 'aqa_media_8572_questions_v4',
-      SUBMISSIONS: 'aqa_media_8572_submissions_v4',
-      STUDENT_PROFILE: 'aqa_media_8572_student_profile_v4'
+      SCHEMES: 'aqa_media_8572_schemes_v5',
+      QUESTIONS: 'aqa_media_8572_questions_v5',
+      SUBMISSIONS: 'aqa_media_8572_submissions_v5',
+      STUDENT_PROFILE: 'aqa_media_8572_student_code_v5'
     };
 
     const TEACHER_PIN = '1812';
+
+    // Memory-only Map (Code -> Student Name). Never written to localStorage or Firestore.
+    const rosterMap = new Map();
 
     const state = {
       view: 'student',
@@ -1203,10 +1297,37 @@
       draftInsertFileName: ''
     };
 
+    function normalizeStudentCode(raw) {
+      return String(raw || '').trim().toUpperCase();
+    }
+
+    function getSubmissionCode(sub) {
+      return normalizeStudentCode(sub && (sub.studentCode || sub.studentName));
+    }
+
+    function resolveStudentDisplay(sub) {
+      const code = getSubmissionCode(sub);
+      const matchedName = rosterMap.get(code);
+      if (matchedName) {
+        return {
+          code,
+          name: matchedName,
+          matched: true,
+          primaryLabel: `${matchedName} (${code})`
+        };
+      }
+      return {
+        code,
+        name: null,
+        matched: false,
+        primaryLabel: code || 'UNKNOWN'
+      };
+    }
+
     function isLegacySampleSubmission(sub) {
       if (!sub) return true;
-      const name = (sub.studentName ? String(sub.studentName) : '').trim().toLowerCase();
-      return sub.id === 'sub-sample-1' || name === 'olivia bennett' || name === 'oliver bennett';
+      const identifier = getSubmissionCode(sub).toLowerCase();
+      return sub.id === 'sub-sample-1' || identifier === 'olivia bennett' || identifier === 'oliver bennett';
     }
 
     function loadLocalFallbackState() {
@@ -1214,6 +1335,8 @@
         localStorage.removeItem('aqa_media_8572_submissions_v1');
         localStorage.removeItem('aqa_media_8572_submissions_v2');
         localStorage.removeItem('aqa_media_8572_submissions_v3');
+        localStorage.removeItem('aqa_media_8572_submissions_v4');
+        localStorage.removeItem('aqa_media_8572_student_profile_v4');
 
         const savedSchemes = localStorage.getItem(STORAGE_KEYS.SCHEMES);
         const savedQuestions = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
@@ -1234,13 +1357,8 @@
 
         if (savedProfile) {
           const profile = JSON.parse(savedProfile);
-          const profileName = (profile.name || '').trim().toLowerCase();
-          if (profileName === 'olivia bennett' || profileName === 'oliver bennett') {
-            localStorage.removeItem(STORAGE_KEYS.STUDENT_PROFILE);
-          } else {
-            document.getElementById('student-name-input').value = profile.name || '';
-            document.getElementById('student-class-input').value = profile.studentClass || '';
-          }
+          document.getElementById('student-code-input').value = normalizeStudentCode(profile.code);
+          document.getElementById('student-class-input').value = profile.studentClass || '';
         }
       } catch (err) {
         console.error('Error loading localStorage:', err);
@@ -1610,10 +1728,12 @@
 
     window.lockTeacherAndExit = function() {
       state.teacherUnlocked = false;
+      rosterMap.clear();
+      updateRosterStatusUI();
       document.getElementById('teacher-lock-icon').classList.remove('text-emerald-400');
       document.getElementById('teacher-lock-icon').classList.add('text-amber-400');
       window.switchView('student');
-      showToast('Teacher dashboard locked.', 'warning');
+      showToast('Teacher dashboard locked and local roster cleared from memory.', 'warning');
     };
 
     window.pressPinDigit = function(digit) {
@@ -1687,13 +1807,214 @@
     });
 
     /*************************************************************************
+     * 8B. GDPR LOCAL-ONLY CSV ROSTER TRANSLATOR & MARKBOOK EXPORT (IN-MEMORY)
+     *************************************************************************/
+    function parseCsvLine(line, delimiter) {
+      const cells = [];
+      let current = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === delimiter && !inQuotes) {
+          cells.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      cells.push(current.trim());
+      return cells;
+    }
+
+    function updateRosterStatusUI() {
+      const pill = document.getElementById('roster-status-pill');
+      const clearBtn = document.getElementById('clear-roster-btn');
+      if (!pill || !clearBtn) return;
+
+      if (rosterMap.size > 0) {
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        pill.textContent = `✓ ${rosterMap.size} student${rosterMap.size === 1 ? '' : 's'} matched in RAM (Never uploaded to cloud)`;
+        clearBtn.classList.remove('hidden');
+      } else {
+        pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700';
+        pill.textContent = '0 names in RAM — Local Only';
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    window.handleLocalRosterUpload = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onerror = () => {
+        showToast('Could not read the selected CSV file.', 'error');
+      };
+      reader.onload = (ev) => {
+        try {
+          const rawText = String(ev.target.result || '').replace(/^\uFEFF/, '');
+          const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
+          if (lines.length === 0) {
+            showToast('The selected CSV file is empty.', 'warning');
+            return;
+          }
+
+          const firstLine = lines[0];
+          const delimiter = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+          const headerCells = parseCsvLine(firstLine, delimiter).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+
+          const codeAliases = ['code', 'studentcode', 'candidatenumber', 'candidateid', 'id', 'pupilcode'];
+          const nameAliases = ['name', 'studentname', 'fullname', 'pupilname', 'student'];
+
+          let codeIdx = headerCells.findIndex(h => codeAliases.includes(h));
+          let nameIdx = headerCells.findIndex(h => nameAliases.includes(h));
+          let startRow = 0;
+
+          if (codeIdx !== -1 && nameIdx !== -1) {
+            startRow = 1;
+          } else {
+            codeIdx = 0;
+            nameIdx = 1;
+            startRow = 0;
+          }
+
+          rosterMap.clear();
+          for (let r = startRow; r < lines.length; r++) {
+            const row = parseCsvLine(lines[r], delimiter);
+            const code = normalizeStudentCode(row[codeIdx]);
+            const name = String(row[nameIdx] || '').trim();
+            if (code && name) {
+              rosterMap.set(code, name);
+            }
+          }
+
+          event.target.value = '';
+          updateRosterStatusUI();
+          window.renderTeacherSubmissions();
+          showToast(`Loaded ${rosterMap.size} student codes into local browser RAM only.`);
+        } catch (err) {
+          console.error('CSV parse error:', err);
+          showToast('Invalid CSV format. Please use two columns: Code,Name.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    window.clearLocalRoster = function() {
+      rosterMap.clear();
+      updateRosterStatusUI();
+      window.renderTeacherSubmissions();
+      showToast('Local roster cleared from browser memory.', 'warning');
+    };
+
+    window.downloadRosterTemplateCsv = function() {
+      const csvContent = [
+        'Code,Name',
+        'MED-101,Alex Smith',
+        'MED-102,Priya Patel',
+        'MED-103,Jordan Taylor'
+      ].join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'aqa-media-roster-template.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded sample CSV template (aqa-media-roster-template.csv).');
+    };
+
+    function escapeCsvCell(val) {
+      const str = String(val === null || val === undefined ? '' : val);
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    window.exportMarkbookCsv = function() {
+      if (state.submissions.length === 0) {
+        showToast('No student submissions available to export yet.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'Student Code',
+        'Student Name (Local Roster)',
+        'Class / Group',
+        'Question Title',
+        'Exam Paper',
+        'Status',
+        'Level Band',
+        'Marks Awarded',
+        'Max Marks',
+        'Time Taken',
+        'Word Count',
+        'Submitted Date',
+        'Teacher Feedback'
+      ];
+
+      const rows = state.submissions.map(sub => {
+        const display = resolveStudentDisplay(sub);
+        const question = getQuestionById(sub.questionId) || { title: 'Archived Question', paper: 'AQA 8572', schemeId: 'aqa-8m-ao2' };
+        const scheme = getSchemeForQuestion(question);
+        const wordCount = (sub.responseText || '').trim() ? sub.responseText.trim().split(/\s+/).length : 0;
+
+        return [
+          display.code,
+          display.matched ? display.name : 'Unmatched / Roster Not Loaded',
+          sub.studentClass || '',
+          question.title,
+          question.paper,
+          sub.status === 'marked' ? 'Marked' : 'Pending',
+          sub.awardedLevel !== null ? `Level ${sub.awardedLevel}` : '',
+          sub.awardedScore !== null ? sub.awardedScore : '',
+          scheme.totalMarks,
+          formatHumanDuration(sub.timeSpentSeconds || 0),
+          wordCount,
+          formatDate(sub.submittedAt),
+          sub.teacherFeedback || ''
+        ].map(escapeCsvCell).join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+      const today = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `aqa-media-markbook-${today}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${state.submissions.length} records to aqa-media-markbook-${today}.csv.`);
+    };
+
+    window.addEventListener('beforeunload', () => {
+      rosterMap.clear();
+    });
+
+    /*************************************************************************
      * 9. STUDENT WORKSPACE: TIMED QUESTIONS & ANTI-COPY/PASTE PROTECTION
      *************************************************************************/
     window.handleStudentIdentityChange = function() {
-      const name = document.getElementById('student-name-input').value.trim();
+      const codeInput = document.getElementById('student-code-input');
+      const code = normalizeStudentCode(codeInput.value);
       const studentClass = document.getElementById('student-class-input').value.trim();
       try {
-        localStorage.setItem(STORAGE_KEYS.STUDENT_PROFILE, JSON.stringify({ name, studentClass }));
+        localStorage.setItem(STORAGE_KEYS.STUDENT_PROFILE, JSON.stringify({ code, studentClass }));
       } catch (e) { /* ignore */ }
       renderStudentQuestions();
       renderStudentSubmissions();
@@ -1743,11 +2064,14 @@
     };
 
     window.startQuestionAttempt = function(questionId) {
-      const studentName = document.getElementById('student-name-input').value.trim();
-      if (!studentName) {
-        document.getElementById('student-name-input').focus();
-        showToast('Please enter your full name before starting a question.', 'warning');
+      const studentCode = normalizeStudentCode(document.getElementById('student-code-input').value);
+      if (!studentCode) {
+        document.getElementById('student-code-input').focus();
+        showToast('Please enter your assigned Student Code before starting a question.', 'warning');
         return;
+      }
+      if (studentCode.includes(' ') && studentCode.length > 10) {
+        showToast('Reminder: Enter your short Student Code only (e.g. MED-101), not your full name.', 'warning');
       }
 
       const question = getQuestionById(questionId);
@@ -1819,12 +2143,12 @@
     };
 
     window.submitStudentResponse = async function() {
-      const studentName = document.getElementById('student-name-input').value.trim();
+      const studentCode = normalizeStudentCode(document.getElementById('student-code-input').value);
       const studentClass = document.getElementById('student-class-input').value.trim() || 'GCSE Media';
       const responseText = document.getElementById('student-response-textarea').value.trim();
 
-      if (!studentName) {
-        showToast('Please enter your full name at the top of the page.', 'warning');
+      if (!studentCode) {
+        showToast('Please enter your assigned Student Code at the top of the page.', 'warning');
         return;
       }
       if (!responseText || responseText.length < 10) {
@@ -1840,10 +2164,11 @@
       stopExamTimer();
 
       const submissionId = 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      // GDPR-safe payload: stores pseudonymised studentCode only (zero real names)
       const newSubmission = {
         id: submissionId,
         questionId: state.activeQuestionId,
-        studentName,
+        studentCode,
         studentClass,
         responseText,
         timeSpentSeconds: timeSpent,
@@ -1875,12 +2200,12 @@
 
       renderStudentQuestions();
       window.switchStudentTab('submissions');
-      showToast(`Submitted! Time recorded: ${formatHumanDuration(timeSpent)}.`);
+      showToast(`Submitted under code ${studentCode}! Time recorded: ${formatHumanDuration(timeSpent)}.`);
     };
 
     function renderStudentQuestions() {
       const container = document.getElementById('student-questions-list');
-      const studentName = document.getElementById('student-name-input').value.trim().toLowerCase();
+      const studentCode = normalizeStudentCode(document.getElementById('student-code-input').value);
 
       if (state.questions.length === 0) {
         container.innerHTML = `
@@ -1894,8 +2219,8 @@
 
       container.innerHTML = state.questions.map(q => {
         const scheme = getSchemeForQuestion(q);
-        const studentAttempts = studentName
-          ? state.submissions.filter(s => s.questionId === q.id && s.studentName.trim().toLowerCase() === studentName)
+        const studentAttempts = studentCode
+          ? state.submissions.filter(s => s.questionId === q.id && getSubmissionCode(s) === studentCode)
           : [];
         const latestAttempt = studentAttempts[0];
 
@@ -1965,18 +2290,28 @@
     function renderStudentSubmissions() {
       const container = document.getElementById('student-submissions-list');
       const countBadge = document.getElementById('student-submissions-count');
-      const studentName = document.getElementById('student-name-input').value.trim().toLowerCase();
+      const studentCode = normalizeStudentCode(document.getElementById('student-code-input').value);
 
-      const matching = studentName
-        ? state.submissions.filter(s => s.studentName.trim().toLowerCase() === studentName)
-        : state.submissions;
+      const matching = studentCode
+        ? state.submissions.filter(s => getSubmissionCode(s) === studentCode)
+        : [];
 
       countBadge.textContent = matching.length;
+
+      if (!studentCode) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <p class="font-bold text-slate-700">Enter your Student Code above to check your feedback</p>
+            <p class="text-xs text-slate-500">For student privacy, submissions are filtered strictly by your personal Student Code.</p>
+          </div>
+        `;
+        return;
+      }
 
       if (matching.length === 0) {
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
-            <p class="font-bold text-slate-700">No submissions found${studentName ? ' for ' + escapeHTML(document.getElementById('student-name-input').value.trim()) : ''}</p>
+            <p class="font-bold text-slate-700">No submissions found for code ${escapeHTML(studentCode)}</p>
             <p class="text-xs text-slate-500">Complete an assigned question to view your timed response and teacher feedback here.</p>
           </div>
         `;
@@ -1987,6 +2322,7 @@
         const question = getQuestionById(sub.questionId) || { title: 'Archived Question', paper: 'AQA 8572', prompt: '', schemeId: 'aqa-8m-ao2' };
         const scheme = getSchemeForQuestion(question);
         const levelObj = sub.awardedLevel !== null ? scheme.levels.find(l => l.level === sub.awardedLevel) : null;
+        const codeLabel = getSubmissionCode(sub);
 
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
@@ -1994,7 +2330,7 @@
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">${escapeHTML(question.paper)}</span>
-                  <span class="text-xs font-semibold text-slate-500">${escapeHTML(sub.studentName)} (${escapeHTML(sub.studentClass)})</span>
+                  <span class="text-xs font-mono font-semibold text-slate-500">Code: ${escapeHTML(codeLabel)} (${escapeHTML(sub.studentClass)})</span>
                 </div>
                 <h3 class="font-bold text-base sm:text-lg text-slate-900 mt-1">${escapeHTML(question.title)}</h3>
                 <p class="text-xs text-slate-400 mt-0.5">Submitted ${formatDate(sub.submittedAt)} • Time spent: <strong class="text-slate-600">${formatHumanDuration(sub.timeSpentSeconds)}</strong></p>
@@ -2104,7 +2440,12 @@
       const filtered = state.submissions.filter(sub => {
         if (qFilter !== 'all' && sub.questionId !== qFilter) return false;
         if (statusFilter !== 'all' && sub.status !== statusFilter) return false;
-        if (searchFilter && !sub.studentName.toLowerCase().includes(searchFilter)) return false;
+        if (searchFilter) {
+          const display = resolveStudentDisplay(sub);
+          const matchCode = display.code.toLowerCase().includes(searchFilter);
+          const matchName = display.name ? display.name.toLowerCase().includes(searchFilter) : false;
+          if (!matchCode && !matchName) return false;
+        }
         return true;
       });
 
@@ -2113,7 +2454,7 @@
       if (filtered.length === 0) {
         queueContainer.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
-            No student responses submitted yet. Once students submit answers on the Student Portal, they will appear here live for marking.
+            No student responses match the current filter. Once students submit answers using their Student Code, they will appear here live for marking.
           </div>
         `;
         renderMarkingDesk(null);
@@ -2128,6 +2469,7 @@
         const question = getQuestionById(sub.questionId) || { title: 'Question', schemeId: 'aqa-8m-ao2' };
         const scheme = getSchemeForQuestion(question);
         const isSelected = sub.id === state.selectedSubmissionId;
+        const display = resolveStudentDisplay(sub);
 
         return `
           <button
@@ -2140,8 +2482,11 @@
             }"
           >
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="font-bold text-sm text-slate-900">${escapeHTML(sub.studentName)}</p>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-bold text-sm text-slate-900 truncate">${escapeHTML(display.primaryLabel)}</p>
+                  ${display.matched ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">Local Match</span>` : ''}
+                </div>
                 <p class="text-[11px] font-medium text-slate-500">${escapeHTML(sub.studentClass)} • ${formatDate(sub.submittedAt)}</p>
               </div>
               ${sub.status === 'marked'
@@ -2214,14 +2559,16 @@
       };
       const scheme = getSchemeForQuestion(question);
       const wordCount = sub.responseText.trim().split(/\s+/).length;
+      const display = resolveStudentDisplay(sub);
 
       desk.innerHTML = `
         <div class="space-y-6">
           <!-- Student & Timing Header -->
           <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-xl font-bold text-slate-900">${escapeHTML(sub.studentName)}</h2>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-xl font-bold text-slate-900">${escapeHTML(display.primaryLabel)}</h2>
+                ${display.matched ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Local Roster Match</span>` : ''}
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${escapeHTML(sub.studentClass)}</span>
               </div>
               <p class="text-xs sm:text-sm font-semibold text-indigo-700 mt-1">${escapeHTML(question.title)} • ${escapeHTML(question.paper)}</p>
@@ -2456,7 +2803,8 @@
 
       updateUnmarkedBadge();
       window.renderTeacherSubmissions();
-      showToast(`Saved Level ${state.draftMarkLevel} (${state.draftMarkScore} marks) for ${state.submissions[subIndex].studentName}.`);
+      const display = resolveStudentDisplay(state.submissions[subIndex]);
+      showToast(`Saved Level ${state.draftMarkLevel} (${state.draftMarkScore} marks) for ${display.primaryLabel}.`);
     };
 
     window.deleteSubmission = async function(submissionId) {
