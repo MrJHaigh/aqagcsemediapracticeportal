@@ -138,15 +138,15 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Student Assessment Workspace</h1>
-            <p class="text-sm text-slate-500 mt-1">Enter your full name, select an assigned AQA GCSE Media Studies question, and submit your response. Your time spent is recorded automatically.</p>
+            <p id="student-workspace-subtitle" class="text-sm text-slate-500 mt-1">Enter your assigned Student Code, select an assigned AQA GCSE Media Studies question, and submit your response. Your time spent is recorded automatically.</p>
           </div>
 
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <!-- Mode A: Student Name Dropdown (Active when opened via #roster=... Magic Link or local CSV) -->
-            <div id="student-dropdown-wrapper" class="hidden flex-1 sm:w-64">
+            <!-- Mode A: Student Name Dropdown (Active when opened via #roster=... / ?roster=... Magic Link or local CSV) -->
+            <div id="student-dropdown-wrapper" class="hidden flex-1 sm:w-72">
               <div class="flex items-center justify-between gap-1 mb-1">
                 <label for="student-name-select" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">Select Your Name *</label>
-                <span class="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">Classroom Roster</span>
+                <span id="student-roster-count-badge" class="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">Class Roster Active</span>
               </div>
               <select
                 id="student-name-select"
@@ -220,7 +220,15 @@
               onclick="window.toggleStudentIdentityMode('code')"
               class="hidden text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer"
             >
-              Enter code manually instead
+              Switch to Manual Code
+            </button>
+            <button
+              type="button"
+              id="student-switch-to-dropdown-btn"
+              onclick="window.toggleStudentIdentityMode('dropdown')"
+              class="hidden text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 underline cursor-pointer"
+            >
+              Back to Name Dropdown
             </button>
           </div>
         </div>
@@ -523,6 +531,29 @@
               <span>Export Markbook (.csv)</span>
             </button>
           </div>
+        </div>
+
+        <!-- Expandable Copyable Student Dropdown Link Fallback Box -->
+        <div id="magic-link-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="flex-1 min-w-0">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-900 mb-1">
+              Classroom Student Dropdown Link (Encodes Roster in URL Hash — Never Sent to Servers)
+            </p>
+            <input
+              type="text"
+              id="magic-link-url-input"
+              readonly
+              onclick="this.select()"
+              class="w-full px-3 py-1.5 text-xs font-mono bg-white border border-amber-300 rounded-lg text-slate-800 focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onclick="window.copyClassroomMagicLink()"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shrink-0 cursor-pointer"
+          >
+            Copy URL
+          </button>
         </div>
       </div>
 
@@ -1328,7 +1359,8 @@
       SCHEMES: 'aqa_media_8572_schemes_v5',
       QUESTIONS: 'aqa_media_8572_questions_v5',
       SUBMISSIONS: 'aqa_media_8572_submissions_v5',
-      STUDENT_PROFILE: 'aqa_media_8572_student_code_v5'
+      STUDENT_PROFILE: 'aqa_media_8572_student_code_v5',
+      SESSION_ROSTER: 'aqa_media_session_roster'
     };
 
     const TEACHER_PIN = '1812';
@@ -1801,8 +1833,10 @@
 
     window.lockTeacherAndExit = function() {
       state.teacherUnlocked = false;
-      // Only wipe rosterMap if not currently opened via a #roster= hash link
-      if (!window.location.hash.includes('roster=')) {
+      const magicBox = document.getElementById('magic-link-box');
+      if (magicBox) magicBox.classList.add('hidden');
+      // Only wipe rosterMap if not currently opened via a #roster= / ?roster= link or tab session
+      if (!window.location.hash.includes('roster=') && !window.location.search.includes('roster=') && !sessionStorage.getItem(STORAGE_KEYS.SESSION_ROSTER)) {
         rosterMap.clear();
         syncStudentDropdownFromRoster();
       }
@@ -1884,9 +1918,9 @@
     });
 
     /*************************************************************************
-     * 8B. GDPR LOCAL-ONLY CSV ROSTER TRANSLATOR, MAGIC LINK (#roster=) & EXPORT
+     * 8B. GDPR LOCAL-ONLY CSV ROSTER TRANSLATOR, MAGIC LINK (#roster= / ?roster=) & EXPORT
      *************************************************************************/
-    function encodeRosterToHashPayload() {
+    function encodeRosterPayload() {
       const entries = [];
       rosterMap.forEach((name, code) => {
         entries.push([code, name]);
@@ -1897,29 +1931,27 @@
       for (let i = 0; i < bytes.length; i++) {
         binary += String.fromCharCode(bytes[i]);
       }
-      // URL-safe Base64 encoding for the browser #hash fragment
+      // URL-safe Base64 encoding (+ -> -, / -> _, strip trailing =)
       return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
-    function decodeRosterFromHashFragment() {
+    function saveRosterToSessionTab() {
       try {
-        const hash = window.location.hash || '';
-        const match = hash.match(/(?:^#|&)roster=([A-Za-z0-9\-_]+)/);
-        if (!match || !match[1]) return false;
+        if (rosterMap.size > 0) {
+          const entries = Array.from(rosterMap.entries());
+          sessionStorage.setItem(STORAGE_KEYS.SESSION_ROSTER, JSON.stringify(entries));
+        } else {
+          sessionStorage.removeItem(STORAGE_KEYS.SESSION_ROSTER);
+        }
+      } catch (e) { /* ignore sessionStorage errors */ }
+    }
 
-        let b64 = match[1].replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4 !== 0) {
-          b64 += '=';
-        }
-        const binary = atob(b64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        const jsonStr = new TextDecoder().decode(bytes);
-        const entries = JSON.parse(jsonStr);
+    function restoreRosterFromSessionTab() {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEYS.SESSION_ROSTER);
+        if (!raw) return false;
+        const entries = JSON.parse(raw);
         if (!Array.isArray(entries) || entries.length === 0) return false;
-
         rosterMap.clear();
         for (const pair of entries) {
           if (Array.isArray(pair) && pair.length >= 2) {
@@ -1931,14 +1963,63 @@
           }
         }
         return rosterMap.size > 0;
-      } catch (err) {
-        console.warn('Could not decode #roster hash:', err);
+      } catch (e) {
         return false;
+      }
+    }
+
+    function decodeRosterPayload() {
+      try {
+        // Check window.location.hash first, then window.location.search as fallback
+        const hash = window.location.hash || '';
+        const search = window.location.search || '';
+        const hashMatch = hash.match(/(?:^#|&)roster=([A-Za-z0-9\-_]+)/);
+        const searchMatch = search.match(/(?:^\?|&)roster=([A-Za-z0-9\-_]+)/);
+        const encodedToken = (hashMatch && hashMatch[1]) || (searchMatch && searchMatch[1]);
+
+        if (!encodedToken) {
+          return restoreRosterFromSessionTab();
+        }
+
+        let b64 = encodedToken.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4 !== 0) {
+          b64 += '=';
+        }
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const jsonStr = new TextDecoder().decode(bytes);
+        const entries = JSON.parse(jsonStr);
+        if (!Array.isArray(entries) || entries.length === 0) {
+          return restoreRosterFromSessionTab();
+        }
+
+        rosterMap.clear();
+        for (const pair of entries) {
+          if (Array.isArray(pair) && pair.length >= 2) {
+            const code = normalizeStudentCode(pair[0]);
+            const name = String(pair[1] || '').trim();
+            if (code && name) {
+              rosterMap.set(code, name);
+            }
+          }
+        }
+        if (rosterMap.size > 0) {
+          saveRosterToSessionTab();
+          return true;
+        }
+        return restoreRosterFromSessionTab();
+      } catch (err) {
+        console.warn('Could not decode roster link payload:', err);
+        return restoreRosterFromSessionTab();
       }
     }
 
     function syncStudentDropdownFromRoster() {
       const select = document.getElementById('student-name-select');
+      const countBadge = document.getElementById('student-roster-count-badge');
       if (!select) return;
 
       const previousCode = getActiveStudentCode();
@@ -1948,6 +2029,10 @@
         sortedEntries.map(([code, name]) =>
           `<option value="${escapeHTML(code)}">${escapeHTML(name)}</option>`
         ).join('');
+
+      if (countBadge) {
+        countBadge.textContent = `Class Roster Active: ${sortedEntries.length} Student${sortedEntries.length === 1 ? '' : 's'}`;
+      }
 
       if (sortedEntries.length > 0) {
         if (previousCode && rosterMap.has(previousCode)) {
@@ -1962,24 +2047,40 @@
     window.toggleStudentIdentityMode = function(mode) {
       const dropdownWrapper = document.getElementById('student-dropdown-wrapper');
       const codeWrapper = document.getElementById('student-code-wrapper');
+      const subtitleEl = document.getElementById('student-workspace-subtitle');
       const privacyCaption = document.getElementById('student-privacy-caption');
       const loadRosterBtn = document.getElementById('student-load-roster-btn');
       const switchCodeBtn = document.getElementById('student-switch-to-code-btn');
+      const switchDropdownBtn = document.getElementById('student-switch-to-dropdown-btn');
 
       if (mode === 'dropdown' && rosterMap.size > 0) {
         state.studentIdentityMode = 'dropdown';
         dropdownWrapper.classList.remove('hidden');
         codeWrapper.classList.add('hidden');
+        if (subtitleEl) {
+          subtitleEl.textContent = 'Select your name from the class list, choose an assigned AQA GCSE Media Studies question, and submit your response. Your time spent is recorded automatically.';
+        }
         privacyCaption.innerHTML = `<strong>GDPR Dropdown Active:</strong> Select your name from the menu. Your browser converts it locally to an anonymous code before submitting — <strong>your real name is never sent to the cloud</strong>.`;
         loadRosterBtn.classList.add('hidden');
         switchCodeBtn.classList.remove('hidden');
+        if (switchDropdownBtn) switchDropdownBtn.classList.add('hidden');
       } else {
         state.studentIdentityMode = 'code';
         dropdownWrapper.classList.add('hidden');
         codeWrapper.classList.remove('hidden');
+        if (subtitleEl) {
+          subtitleEl.textContent = 'Enter your assigned Student Code, select an assigned AQA GCSE Media Studies question, and submit your response. Your time spent is recorded automatically.';
+        }
         privacyCaption.innerHTML = `<strong>Privacy Notice:</strong> Enter your assigned <strong>Student Code</strong> (or Candidate Number) only — <strong>do not enter your real name</strong>.`;
         loadRosterBtn.classList.remove('hidden');
         switchCodeBtn.classList.add('hidden');
+        if (switchDropdownBtn) {
+          if (rosterMap.size > 0) {
+            switchDropdownBtn.classList.remove('hidden');
+          } else {
+            switchDropdownBtn.classList.add('hidden');
+          }
+        }
       }
     };
 
@@ -1989,11 +2090,17 @@
         return;
       }
 
-      const encoded = encodeRosterToHashPayload();
-      const baseUrl = window.location.href.split('#')[0];
+      const encoded = encodeRosterPayload();
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
       const magicUrl = `${baseUrl}#roster=${encoded}`;
 
-      // Copy using fallback textarea + execCommand('copy') for universal iframe/browser compatibility
+      const magicBox = document.getElementById('magic-link-box');
+      const magicInput = document.getElementById('magic-link-url-input');
+      if (magicBox && magicInput) {
+        magicInput.value = magicUrl;
+        magicBox.classList.remove('hidden');
+      }
+
       const tempInput = document.createElement('textarea');
       tempInput.value = magicUrl;
       tempInput.style.position = 'fixed';
@@ -2002,9 +2109,9 @@
       tempInput.select();
       try {
         document.execCommand('copy');
-        showToast(`Copied Classroom Dropdown Link (${rosterMap.size} students encoded in #hash)! Paste it into Google Classroom.`);
+        showToast(`Copied Classroom Dropdown Link (${rosterMap.size} students)! Paste it into Google Classroom.`);
       } catch (err) {
-        showToast('Could not copy automatically. Please try again.', 'error');
+        showToast('Link generated below — copy it directly from the amber box.', 'warning');
       } finally {
         document.body.removeChild(tempInput);
       }
@@ -2129,14 +2236,20 @@
       if (!file) return;
       parseRosterCsvFile(file, () => {
         event.target.value = '';
+        saveRosterToSessionTab();
         renderStudentQuestions();
         renderStudentSubmissions();
-        showToast(`Loaded ${rosterMap.size} names into your dropdown menu (local memory only).`);
+        showToast(`Loaded ${rosterMap.size} names into your dropdown menu (local tab memory only).`);
       });
     };
 
     window.clearLocalRoster = function() {
       rosterMap.clear();
+      try {
+        sessionStorage.removeItem(STORAGE_KEYS.SESSION_ROSTER);
+      } catch (e) { /* ignore */ }
+      const magicBox = document.getElementById('magic-link-box');
+      if (magicBox) magicBox.classList.add('hidden');
       syncStudentDropdownFromRoster();
       updateRosterStatusUI();
       window.renderTeacherSubmissions();
@@ -3400,9 +3513,9 @@
      * 12. BOOTSTRAP APPLICATION
      *************************************************************************/
     function bootstrapApp() {
-      const hasHashRoster = decodeRosterFromHashFragment();
+      const hasRoster = decodeRosterPayload();
       loadLocalFallbackState();
-      if (hasHashRoster) {
+      if (hasRoster) {
         syncStudentDropdownFromRoster();
         updateRosterStatusUI();
       }
@@ -3415,7 +3528,7 @@
     }
 
     window.addEventListener('hashchange', () => {
-      if (decodeRosterFromHashFragment()) {
+      if (decodeRosterPayload()) {
         syncStudentDropdownFromRoster();
         updateRosterStatusUI();
         renderStudentQuestions();
